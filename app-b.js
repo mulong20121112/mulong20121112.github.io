@@ -15,8 +15,9 @@
   function placeInd(i) {
     var t = tabs[i];
     if (!t) return;
-    tabInd.style.width = Math.max(10, t.offsetWidth - 8) + 'px';
-    tabInd.style.left = (t.offsetLeft + 4) + 'px';
+    var w = 86;
+    tabInd.style.width = w + 'px';
+    tabInd.style.left = (t.offsetLeft + t.offsetWidth / 2 - w / 2) + 'px';
   }
 
   function setTab(i, opts) {
@@ -40,28 +41,32 @@
   function buildLens(cfg) {
     if (lensKey === cfg.key) return;
     lensKey = cfg.key;
-    lens.style.width = cfg.lensW + 'px';
-    lensTrack.style.width = (cfg.items.length * cfg.itemW) + 'px';
-    lensTrack.innerHTML = cfg.items.map(function (it) {
-      return '<div class="lens-item" style="width:' + cfg.itemW + 'px">' + it.icon + '<span>' + it.label + '</span></div>';
-    }).join('');
-    lens._n = cfg.items.length;
-    lens._iw = cfg.itemW;
-    lens._lw = cfg.lensW;
-    lens._nodes = $$('.lens-item', lensTrack);
+    lens.style.width = cfg.w + 'px';
+    lens.style.height = cfg.h + 'px';
+    lens._items = cfg.items;
+    lens._lw = cfg.w;
+    lens._lh = cfg.h;
+    lens._cur = -1;
+    lensTrack.className = 'lens-badge';
+    lensTrack.style.width = '';
+    lensTrack.style.transform = '';
     GLASS.build(lens, true, false);
   }
 
   function lensSetActive(i) {
-    if (!lens._nodes) return;
-    lens._nodes.forEach(function (n, j) { n.classList.toggle('active', j === i); });
-    var x = lens._lw / 2 - (i * lens._iw + lens._iw / 2);
-    lensTrack.style.transform = 'translateX(' + x + 'px)';
+    if (!lens._items || lens._cur === i) return;
+    lens._cur = i;
+    var it = lens._items[i];
+    lensTrack.innerHTML = it.icon + '<span>' + it.label + '</span>';
+    lensTrack.classList.remove('pop');
+    void lensTrack.offsetWidth;
+    lensTrack.classList.add('pop');
   }
 
   function lensPlace(cx, cy) {
-    lens.style.left = Math.round(cx - lens._lw / 2) + 'px';
-    lens.style.top = Math.round(cy - 48) + 'px';
+    var w = lens._lw || 150, h = lens._lh || 134;
+    lens.style.left = Math.round(cx - w / 2) + 'px';
+    lens.style.top = Math.round(cy - h / 2) + 'px';
   }
 
   function lensHide() {
@@ -166,8 +171,7 @@
 
   makePress(tabbar, {
     key: 'tabs',
-    itemW: TAB_ITEM_W,
-    lensW: TAB_ITEM_W * 4,
+    w: 150, h: 134,
     items: tabs.map(function (t, i) { return { icon: TAB_ICONS[i], label: TAB_LABELS[i] }; }),
     hit: function (target) {
       var t = target.closest ? target.closest('.tab') : null;
@@ -178,12 +182,11 @@
     },
     bounds: function () {
       var r = tabbar.getBoundingClientRect();
-      var half = (TAB_ITEM_W * 4) / 2;
-      return { l: r.left + half, r: Math.max(r.left + half, r.right - half) };
+      return { l: r.left + 40, r: r.right - 40 };
     },
     centerY: function () {
       var r = tabbar.getBoundingClientRect();
-      return r.top + r.height / 2 - 6;
+      return r.top - 49;
     },
     onPick: function (i) { setTab(i); }
   });
@@ -196,8 +199,7 @@
 
   makePress(tactions, {
     key: 'actions',
-    itemW: ACT_ITEM_W,
-    lensW: ACT_ITEM_W * 2,
+    w: 132, h: 134,
     items: [
       { icon: $('svg', shareBtn).outerHTML, label: '共享' },
       { icon: $('svg', moreBtn).outerHTML, label: '更多' }
@@ -213,12 +215,11 @@
       return [shareBtn, moreBtn].map(function (b) { var r = b.getBoundingClientRect(); return r.left + r.width / 2; });
     },
     bounds: function () {
-      var half = (ACT_ITEM_W * 2) / 2;
-      return { l: half + 8, r: window.innerWidth - half - 8 };
+      return { l: 66 + 8, r: window.innerWidth - 66 - 8 };
     },
     centerY: function () {
       var r = tactions.getBoundingClientRect();
-      return r.top + r.height / 2;
+      return r.top + r.height + 74;
     },
     onPick: function (i) {
       if (i === 0) openSheet(); else toggleMenu();
